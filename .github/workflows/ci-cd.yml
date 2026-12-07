@@ -1,0 +1,55 @@
+name: CI/CD
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Pruebas unitarias
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm test
+
+  publish:
+    name: Publicar imagen y desplegar en Render
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: test
+    runs-on: ubuntu-latest
+    concurrency:
+      group: production
+      cancel-in-progress: false
+    env:
+      IMAGE: docker.io/${{ vars.DOCKERHUB_USERNAME }}/hola-mundo-devops
+    steps:
+      - uses: actions/checkout@v6
+      - name: Construir imagen
+        run: docker build --tag "$IMAGE:$GITHUB_SHA" --tag "$IMAGE:latest" .
+      - name: Publicar en Docker Hub
+        env:
+          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          printf '%s' "$DOCKERHUB_TOKEN" | docker login --username "$DOCKERHUB_USERNAME" --password-stdin docker.io
+          docker push "$IMAGE:$GITHUB_SHA"
+          docker push "$IMAGE:latest"
+      - name: Solicitar despliegue en Render
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [[ -z "$RENDER_DEPLOY_HOOK" ]]; then
+            echo "::error::Configura RENDER_DEPLOY_HOOK después de crear el servicio en Render."
+            exit 1
+          fi
+          curl --fail --silent --output /dev/null --max-time 30 \
+            --get --data-urlencode "imgURL=$IMAGE:$GITHUB_SHA" "$RENDER_DEPLOY_HOOK"
