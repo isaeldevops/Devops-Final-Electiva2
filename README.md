@@ -24,7 +24,7 @@ Abre [la aplicación en el contenedor](http://localhost:3000). La variable `PORT
 ## Configurar GitHub, Docker Hub y Render
 
 1. Crea un repositorio vacío en GitHub y un repositorio público llamado `hola-mundo-devops` en Docker Hub. Genera un token de Docker Hub con permiso de escritura.
-2. En GitHub, abre **Settings → Secrets and variables → Actions**. Añade `DOCKERHUB_USERNAME` en **Variables** y el token `DOCKERHUB_TOKEN` en **Secrets**.
+2. En GitHub, abre **Settings → Secrets and variables → Actions** y guarda el token como secreto `DOCKERHUB_TOKEN`. El flujo usa el repositorio de imágenes `isaeldevops/hola-mundo-devops`.
 3. Conecta el repositorio local y sube `main`. Sustituye `TU_USUARIO` y `TU_REPOSITORIO` por los valores de GitHub.
 
    ```console
@@ -33,7 +33,7 @@ Abre [la aplicación en el contenedor](http://localhost:3000). La variable `PORT
    ```
 
 4. Espera a que aparezca la etiqueta `latest` en Docker Hub. En esta primera ejecución, el paso de Render indicará que falta el hook.
-5. En Render, crea un **Web Service** desde **Existing Image** con `docker.io/TU_USUARIO_DOCKERHUB/hola-mundo-devops:latest`. Configura `/` como **Health Check Path**. Copia el **Deploy Hook** del servicio y guárdalo en los secretos de GitHub con el nombre `RENDER_DEPLOY_HOOK`. [Documentación de Render](https://render.com/docs/deploying-an-image)
+5. En Render, crea un **Web Service** desde **Existing Image** con `docker.io/isaeldevops/hola-mundo-devops:latest`. Configura `/` como **Health Check Path**. Copia el **Deploy Hook** del servicio y guárdalo en los secretos de GitHub con el nombre `RENDER_DEPLOY_HOOK`. [Documentación de Render](https://render.com/docs/deploying-an-image)
 6. En **Actions**, vuelve a ejecutar el flujo de `main`. Comprueba en Render que el despliegue figure como **Live** y que la URL pública muestre **Hola mundo**.
 
 ## Flujo de CI/CD
